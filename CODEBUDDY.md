@@ -20,6 +20,8 @@ npm run migrate   # 建表（幂等，IF NOT EXISTS）
 npm run seed      # 写入种子数据（15 商家 / 133 菜品 / 96 规格）
 npm run dev       # nodemon + ts-node 热重载，端口 3001
 npm run build     # tsc 编译到 dist/
+npm run lint      # ESLint 检查 src/
+npm run lint:fix  # ESLint 自动修复
 ```
 
 首次启动必须先执行：`npm run migrate && npm run seed`
@@ -30,6 +32,8 @@ npm run build     # tsc 编译到 dist/
 npm run dev       # Vite 开发服务器，端口 5173
 npm run typecheck # tsc --noEmit，仅类型检查
 npm run build     # tsc + vite build
+npm run lint      # ESLint 检查 src/
+npm run lint:fix  # ESLint 自动修复
 ```
 
 ### 本地启动
@@ -137,6 +141,20 @@ DB (snake_case) → Express JSON (snake_case) → services/ 转换 → 组件 (c
 - 使用 Tailwind CSS utility classes（不写自定义 CSS）
 - 所有组件 props 必须定义 TypeScript 接口
 - `try-catch` 统一处理 API 错误，展示用户友好的错误提示
+
+### ESLint 配置
+
+| 目录 | 配置文件 | 格式 |
+|---|---|---|
+| `client/` | `eslint.config.js` | ESM flat config（`"type": "module"`） |
+| `server/` | `eslint.config.cjs` | CommonJS flat config |
+
+**规则说明：**
+- 基础：`eslint:recommended`
+- TypeScript：`@typescript-eslint/recommended`，`@typescript-eslint/no-explicit-any: error`
+- client 额外：`eslint-plugin-react` + `eslint-plugin-react-hooks`（`react/react-in-jsx-scope` 关闭，`react/prop-types` 关闭）
+
+提交代码前建议先运行 `npm run lint`，或使用 `npm run lint:fix` 自动修复。
 
 ## API 规范
 
