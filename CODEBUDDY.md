@@ -36,6 +36,18 @@ npm run lint      # ESLint 检查 src/
 npm run lint:fix  # ESLint 自动修复
 ```
 
+### 端到端测试 (`e2e/`)
+
+```bash
+npm run test:e2e         # 无头模式运行全部 55 个测试
+npm run test:e2e:ui      # Playwright UI 模式（可视化调试）
+npm run test:e2e:debug   # 调试模式（逐步执行）
+npm run test:e2e:report  # 查看最近一次测试报告
+```
+
+> **注意**：E2E 测试在 `global-setup` 阶段会自动删除并重新创建数据库，无需手动执行 migrate/seed。
+> 运行前请确保后端和前端的 npm 依赖已安装（`npm install`）。
+
 ### 本地启动
 
 ```bash
