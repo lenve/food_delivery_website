@@ -15,7 +15,11 @@ router.get("/:id", (req: Request, res: Response) => {
     }
 
     const dish = db
-      .prepare(`SELECT * FROM menu_items WHERE id = ?`)
+      .prepare(
+        `SELECT id, restaurant_id, category, name, description,
+                price, image_url, created_at, updated_at
+         FROM menu_items WHERE id = ?`
+      )
       .get(numericId) as MenuItem | undefined;
 
     if (!dish) {
@@ -25,26 +29,28 @@ router.get("/:id", (req: Request, res: Response) => {
 
     const specs = db
       .prepare(
-        `SELECT * FROM dish_specs WHERE dish_id = ? ORDER BY spec_name, id`
+        `SELECT id, dish_id, spec_name, option_name, price_delta, created_at, updated_at
+         FROM dish_specs WHERE dish_id = ? ORDER BY spec_name, id`
       )
       .all(numericId) as DishSpec[];
 
-    // 按 spec_name 分组
-    const specsMap: Record<string, DishSpec[]> = {};
+    // 按 spec_name 分组（与 merchants.ts 保持一致，使用 Map）
+    const specsMap = new Map<string, DishSpec[]>();
     for (const spec of specs) {
-      if (!specsMap[spec.spec_name]) {
-        specsMap[spec.spec_name] = [];
+      if (!specsMap.has(spec.spec_name)) {
+        specsMap.set(spec.spec_name, []);
       }
-      specsMap[spec.spec_name].push(spec);
+      specsMap.get(spec.spec_name)!.push(spec);
     }
+    const specsObj = Object.fromEntries(specsMap);
 
     res.json({
       success: true,
-      data: { ...dish, specs: specsMap },
+      data: { ...dish, specs: specsObj },
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, error: "Internal server error" });
+    console.error("[routes/dishes]", err instanceof Error ? err.message : err);
+    res.status(500).json({ success: false, error: "服务器内部错误" });
   }
 });
 

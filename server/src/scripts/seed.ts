@@ -1336,7 +1336,7 @@ function seed(): void {
     for (const restaurant of restaurants) {
       const { items, ...restaurantData } = restaurant;
       const result = insertRestaurant.run(restaurantData);
-      const restaurantId = result.lastInsertRowid as number;
+      const restaurantId = Number(result.lastInsertRowid);
 
       for (const item of items) {
         const { specs, ...itemData } = item;
@@ -1346,7 +1346,7 @@ function seed(): void {
         });
 
         if (specs && specs.length > 0) {
-          const dishId = itemResult.lastInsertRowid as number;
+          const dishId = Number(itemResult.lastInsertRowid);
           for (const spec of specs) {
             insertSpec.run({ ...spec, dish_id: dishId });
           }
