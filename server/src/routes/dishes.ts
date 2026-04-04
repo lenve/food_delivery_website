@@ -23,7 +23,7 @@ router.get("/:id", (req: Request, res: Response) => {
       .get(numericId) as MenuItem | undefined;
 
     if (!dish) {
-      res.status(404).json({ success: false, error: "Dish not found" });
+      res.status(404).json({ success: false, error: "菜品不存在" });
       return;
     }
 

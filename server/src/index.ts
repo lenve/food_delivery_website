@@ -5,7 +5,7 @@ import merchantsRouter from "./routes/merchants";
 import dishesRouter from "./routes/dishes";
 
 const app = express();
-const PORT = 3001;
+const PORT = parseInt(process.env.PORT ?? "3001", 10);
 
 // CORS：仅允许前端开发服务器访问，可通过环境变量覆盖
 app.use(
@@ -30,7 +30,7 @@ app.use("/api/dishes", dishesRouter);
 
 // 404 处理
 app.use((_req, res) => {
-  res.status(404).json({ success: false, error: "Not found" });
+  res.status(404).json({ success: false, error: "接口不存在" });
 });
 
 // 全局错误处理中间件（必须是 4 个参数，Express 以此识别错误处理器）
