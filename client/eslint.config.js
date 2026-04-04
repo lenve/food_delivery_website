@@ -23,6 +23,7 @@ export default [
             HTMLFormElement: "readonly",
             fetch: "readonly",
             localStorage: "readonly",
+            setTimeout: "readonly",
       },
     },
     plugins: {

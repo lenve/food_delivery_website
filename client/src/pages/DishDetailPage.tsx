@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import { UtensilsCrossed } from "lucide-react";
+import { ShoppingCart, UtensilsCrossed, CheckCircle } from "lucide-react";
 import { DishDetail, DishSpec } from "../types";
+import type { CartItem, SelectedSpec } from "../types/cart";
 import { getDishDetail } from "../services/dishService";
+import { getMerchantDetail } from "../services/merchantService";
+import { useCart } from "../context/CartContext";
 import Layout from "../components/Layout";
 import SpecSelector from "../components/SpecSelector";
 import LoadingSpinner from "../components/LoadingSpinner";
@@ -11,9 +14,15 @@ import ErrorMessage from "../components/ErrorMessage";
 export default function DishDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [dish, setDish] = useState<DishDetail | null>(null);
+  const [restaurantName, setRestaurantName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedSpecs, setSelectedSpecs] = useState<Record<string, DishSpec>>({});
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [pendingItem, setPendingItem] = useState<CartItem | null>(null);
+
+  const { state: cartState, addItem, replaceCart } = useCart();
 
   useEffect(() => {
     if (!id) return;
@@ -24,6 +33,11 @@ export default function DishDetailPage() {
       try {
         const data = await getDishDetail(Number(id));
         setDish(data);
+
+        // 同时获取商家名称
+        const merchant = await getMerchantDetail(data.restaurantId);
+        setRestaurantName(merchant.name);
+
         const defaults: Record<string, DishSpec> = {};
         for (const [specName, options] of Object.entries(data.specs)) {
           if (options.length > 0) {
@@ -54,6 +68,70 @@ export default function DishDetailPage() {
     return dish.price + delta;
   }
 
+  function buildSpecKey(): string {
+    return Object.entries(selectedSpecs)
+      .map(([, spec]) => spec.optionName)
+      .join("-");
+  }
+
+  function buildCartItem(): CartItem | null {
+    if (!dish) return null;
+    const selectedSpecList: SelectedSpec[] = Object.entries(selectedSpecs).map(
+      ([, spec]) => ({
+        specName: spec.specName,
+        optionName: spec.optionName,
+        priceDelta: spec.priceDelta,
+      })
+    );
+    return {
+      dishId: dish.id,
+      dishName: dish.name,
+      restaurantId: dish.restaurantId,
+      restaurantName,
+      basePrice: dish.price,
+      totalPrice: calculatePrice(),
+      quantity: 1,
+      selectedSpecs: selectedSpecList,
+      specKey: buildSpecKey(),
+    };
+  }
+
+  const triggerSuccess = useCallback(() => {
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 1500);
+  }, []);
+
+  function handleAddToCart() {
+    const item = buildCartItem();
+    if (!item) return;
+
+    // 购物车有其他商家菜品时弹确认
+    if (
+      cartState.restaurantId !== null &&
+      cartState.restaurantId !== item.restaurantId
+    ) {
+      setPendingItem(item);
+      setShowConfirm(true);
+      return;
+    }
+
+    addItem(item);
+    triggerSuccess();
+  }
+
+  function handleConfirmReplace() {
+    if (!pendingItem) return;
+    replaceCart(pendingItem);
+    setPendingItem(null);
+    setShowConfirm(false);
+    triggerSuccess();
+  }
+
+  function handleCancelReplace() {
+    setPendingItem(null);
+    setShowConfirm(false);
+  }
+
   const specNames = dish ? Object.keys(dish.specs) : [];
   const hasSpecs = specNames.length > 0;
 
@@ -64,7 +142,7 @@ export default function DishDetailPage() {
       {!loading && error && <ErrorMessage message={error} />}
 
       {!loading && !error && dish && (
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl mx-auto pb-24">
           <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
             {/* 菜品图片 — 大 Hero */}
             <div className="aspect-[16/9] bg-slate-100 overflow-hidden">
@@ -180,6 +258,60 @@ export default function DishDetailPage() {
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 底部固定加入购物车按钮 */}
+      {!loading && !error && dish && (
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-100 px-4 py-3 safe-area-inset-bottom">
+          <div className="max-w-2xl mx-auto">
+            <button
+              onClick={handleAddToCart}
+              className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white font-semibold py-3.5 rounded-xl transition-colors"
+              data-testid="add-to-cart-btn"
+            >
+              <ShoppingCart size={20} />
+              <span>加入购物车 · ¥{calculatePrice().toFixed(2)}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 成功提示 */}
+      {showSuccess && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-slate-800 text-white text-sm px-4 py-2.5 rounded-full shadow-lg animate-fade-in">
+          <CheckCircle size={16} className="text-emerald-400" />
+          已加入购物车
+        </div>
+      )}
+
+      {/* 跨商家确认对话框 */}
+      {showConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full">
+            <h3 className="text-base font-bold text-slate-900 mb-2">
+              替换购物车？
+            </h3>
+            <p className="text-sm text-slate-500 mb-6">
+              购物车中有其他商家的菜品，是否清空并添加此菜品？
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={handleCancelReplace}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm hover:bg-slate-50 transition-colors"
+                data-testid="confirm-cancel-btn"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleConfirmReplace}
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium text-sm transition-colors"
+                data-testid="confirm-replace-btn"
+              >
+                清空并添加
+              </button>
             </div>
           </div>
         </div>
