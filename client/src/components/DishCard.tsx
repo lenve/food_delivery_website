@@ -16,6 +16,7 @@ export default function DishCard({ dish }: DishCardProps) {
             <img
               src={dish.imageUrl}
               alt={dish.name}
+              loading="lazy"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = "none";

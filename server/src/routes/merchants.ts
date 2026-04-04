@@ -12,11 +12,16 @@ router.get("/", (req: Request, res: Response) => {
     let restaurants: Restaurant[];
 
     if (search && typeof search === "string" && search.trim() !== "") {
+      const searchTerm = search.trim();
+      if (searchTerm.length > 50) {
+        res.status(400).json({ success: false, error: "搜索词过长，最多 50 个字符" });
+        return;
+      }
       restaurants = db
         .prepare(
           `SELECT * FROM restaurants WHERE name LIKE ? ORDER BY rating DESC`
         )
-        .all(`%${search.trim()}%`) as Restaurant[];
+        .all(`%${searchTerm}%`) as Restaurant[];
     } else {
       restaurants = db
         .prepare(`SELECT * FROM restaurants ORDER BY rating DESC`)
@@ -34,9 +39,14 @@ router.get("/", (req: Request, res: Response) => {
 router.get("/:id", (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      res.status(400).json({ success: false, error: "无效的商家 ID" });
+      return;
+    }
     const restaurant = db
       .prepare(`SELECT * FROM restaurants WHERE id = ?`)
-      .get(id) as Restaurant | undefined;
+      .get(numericId) as Restaurant | undefined;
 
     if (!restaurant) {
       res.status(404).json({ success: false, error: "Restaurant not found" });
@@ -47,7 +57,7 @@ router.get("/:id", (req: Request, res: Response) => {
       .prepare(
         `SELECT * FROM menu_items WHERE restaurant_id = ? ORDER BY category, name`
       )
-      .all(id) as MenuItem[];
+      .all(numericId) as MenuItem[];
 
     // 按分类分组
     const menuMap = new Map<string, MenuItem[]>();

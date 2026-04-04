@@ -6,6 +6,10 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 # 外卖平台
 
+## 业务背景
+
+网页版外卖平台的浏览阶段。顾客可以浏览商家、查看菜单、选择菜品规格。购物车、结账、用户认证等功能属于后续阶段，当前版本不包含。
+
 ## 语言规范
 
 - 所有文档和对话使用中文
@@ -38,15 +42,24 @@ npm run lint:fix  # ESLint 自动修复
 
 ### 端到端测试 (`e2e/`)
 
+所有 E2E 命令须在 `e2e/` 目录下执行：
+
 ```bash
+cd e2e
 npm run test:e2e         # 无头模式运行全部 55 个测试
 npm run test:e2e:ui      # Playwright UI 模式（可视化调试）
 npm run test:e2e:debug   # 调试模式（逐步执行）
 npm run test:e2e:report  # 查看最近一次测试报告
+
+# 运行单个测试文件
+npx playwright test tests/merchants.spec.ts
+
+# 运行匹配关键词的测试
+npx playwright test -g "搜索"
 ```
 
-> **注意**：E2E 测试在 `global-setup` 阶段会自动删除并重新创建数据库，无需手动执行 migrate/seed。
-> 运行前请确保后端和前端的 npm 依赖已安装（`npm install`）。
+> **注意**：E2E `global-setup` 会**删除整个数据库文件**再重建（非 DELETE），确保 autoincrement ID 从 1 开始，无需手动执行 migrate/seed。
+> 运行前请确保 `server/`、`client/`、`e2e/` 三个目录的 npm 依赖均已安装。
 
 ### 本地启动
 
@@ -63,7 +76,7 @@ cd client && npm run dev
 
 - **前端**: React 18 + TypeScript + Tailwind CSS + Vite
 - **后端**: Express + TypeScript + better-sqlite3 **v12.x**（v9 不兼容 Node 24+）
-- **数据库**: SQLite，路径 `server/data/food_delivery.db`（运行时自动创建）
+- **数据库**: SQLite，路径 `data/food_delivery.db`（项目根目录，运行时自动创建）
 
 ## 项目架构
 
@@ -140,6 +153,30 @@ DB (snake_case) → Express JSON (snake_case) → services/ 转换 → 组件 (c
 ### Vite 代理（`client/vite.config.ts`）
 
 开发环境将 `/api` 和 `/images` 代理到 `http://localhost:3001`，前端代码中无需硬编码后端地址。
+
+### 图片静态服务（`server/src/index.ts`）
+
+```typescript
+app.use("/images", express.static(path.resolve(__dirname, "../..", "images")));
+```
+
+- ts-node 运行时 `__dirname` = `server/src`，因此 `../../images` 指向项目根目录 `images/`
+- 图片文件存放于根目录 `images/restaurants/`（15 张）和 `images/dishes/`（60 张）
+- `seed.ts` 中 `image_url` 字段必须与 `images/dishes/` 下的实际文件名严格匹配
+
+### E2E 测试架构（`e2e/`）
+
+```
+e2e/
+├── playwright.config.ts   # 配置：单进程、自动启动前后端、baseURL=localhost:5173
+├── global-setup.ts        # 每次运行前清库 → migrate → seed（保证 ID 从 1 开始）
+├── fixtures/index.ts      # 自定义 fixture，注入 Page Objects
+├── helpers/api.ts         # 按名称动态查询商家/菜品 ID（避免 ID 漂移）
+├── pages/                 # Page Objects（MerchantsPage、MerchantDetailPage、DishDetailPage）
+└── tests/                 # 测试文件（5 个文件，55 个测试）
+```
+
+**关键约定**：测试中禁止硬编码数据库 ID，必须通过 `helpers/api.ts` 按名称动态查询，因为 seed 使用 DELETE + INSERT（非删文件重建）时 autoincrement ID 会累加漂移。`global-setup` 通过删除 `.db` 文件来规避此问题，但测试代码本身不应依赖具体 ID 值。
 
 ## 代码规范
 

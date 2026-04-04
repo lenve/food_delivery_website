@@ -18,6 +18,7 @@ export default function MerchantCard({ restaurant }: MerchantCardProps) {
           <img
             src={restaurant.logoUrl}
             alt={restaurant.name}
+            loading="lazy"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = "none";
