@@ -84,7 +84,7 @@
       "id": "CART-05",
       "title": "购物车 E2E 测试",
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "description": "为购物车功能编写完整的 Playwright E2E 测试，覆盖核心用户流程。",
       "acceptanceCriteria": [
         "创建 e2e/pages/CartPage.ts（Page Object，封装购物车相关操作）",
