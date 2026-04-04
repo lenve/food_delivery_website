@@ -180,19 +180,21 @@ e2e/
 
 ### 已知技术债务（代码评审记录）
 
-以下问题在代码评审中被识别，修复时参考：
+以下问题在代码评审中被识别。**所有问题已于 commit `e21b073` 修复完毕。**
 
-| 优先级 | 问题 | 文件 | 说明 |
+| 优先级 | 问题 | 文件 | 状态 |
 |--------|------|------|------|
-| P0 | CORS 完全开放 | `server/src/index.ts:10` | `cors()` 无参数允许所有来源，后续加入认证前必须限制 |
-| P0 | 缺少全局错误处理中间件 | `server/src/index.ts` | 路由外异常会返回 HTML，破坏 JSON 响应契约 |
-| P1 | 缺少数据库索引 | `server/src/scripts/migrate.ts` | `restaurant_id`、`dish_id`、`name` 字段无索引 |
-| P1 | 外键无级联删除 | `server/src/scripts/migrate.ts:22,32` | 缺少 `ON DELETE CASCADE`，扩展 CRUD 前需补充 |
-| P2 | `SELECT *` 包含冗余字段 | `server/src/routes/merchants.ts`、`dishes.ts` | 返回 `created_at/updated_at` 等前端不使用的字段 |
-| P2 | `lastInsertRowid as number` | `server/src/scripts/seed.ts:1339,1349` | 应改用 `Number(result.lastInsertRowid)` |
-| P2 | 规格分组逻辑不一致 | `server/src/routes/dishes.ts:33` | 用 `Record` 而 `merchants.ts` 用 `Map`，建议统一 |
-| P3 | 错误信息中英文混用 | `server/src/routes/` | 部分中文部分英文，建议统一为中文 |
-| P3 | PORT 硬编码 | `server/src/index.ts:8` | 建议 `parseInt(process.env.PORT ?? "3001", 10)` |
+| P0 | CORS 完全开放 | `server/src/index.ts` | ✅ 已修复：限制为 `localhost:5173`，支持 `ALLOWED_ORIGIN` 环境变量 |
+| P0 | 缺少全局错误处理中间件 | `server/src/index.ts` | ✅ 已修复：添加 4 参数 `ErrorRequestHandler`，统一返回 JSON |
+| P1 | 缺少数据库索引 | `server/src/scripts/migrate.ts` | ✅ 已修复：`idx_menu_items_restaurant_id`、`idx_dish_specs_dish_id`、`idx_restaurants_name` |
+| P1 | 外键无级联删除 | `server/src/scripts/migrate.ts` | ✅ 已修复：两个外键均添加 `ON DELETE CASCADE` |
+| P2 | `SELECT *` 包含冗余字段 | `server/src/routes/merchants.ts`、`dishes.ts` | ✅ 已修复：全部改为明确字段列表 |
+| P2 | `lastInsertRowid as number` | `server/src/scripts/seed.ts` | ✅ 已修复：改为 `Number(result.lastInsertRowid)` |
+| P2 | 规格分组逻辑不一致 | `server/src/routes/dishes.ts` | ✅ 已修复：统一改用 `Map`，与 `merchants.ts` 一致 |
+| P2 | `console.error` 打印原始 `err` 对象 | `server/src/routes/` | ✅ 已修复：只打印 `err.message`，加模块前缀 `[routes/*]` |
+| P2 | 500 错误信息为英文 | `server/src/routes/` | ✅ 已修复：统一为中文"服务器内部错误" |
+| P3 | 错误信息中英文混用 | `server/src/routes/` | ✅ 已修复：404 信息统一为中文（"商家不存在"、"菜品不存在"、"接口不存在"） |
+| P3 | PORT 硬编码 | `server/src/index.ts` | ✅ 已修复：`parseInt(process.env.PORT ?? "3001", 10)` |
 
 ## 代码规范
 
