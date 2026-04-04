@@ -20,8 +20,9 @@ export default [
         document: "readonly",
         console: "readonly",
         HTMLImageElement: "readonly",
-        HTMLFormElement: "readonly",
-        fetch: "readonly",
+            HTMLFormElement: "readonly",
+            fetch: "readonly",
+            localStorage: "readonly",
       },
     },
     plugins: {
