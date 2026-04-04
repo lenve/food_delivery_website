@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Utensils, ArrowLeft } from "lucide-react";
+import CartBar from "./CartBar";
 
 interface LayoutProps {
   children: ReactNode;
@@ -40,6 +41,8 @@ export default function Layout({ children }: LayoutProps) {
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-8">{children}</main>
+
+      <CartBar />
     </div>
   );
 }

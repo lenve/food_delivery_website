@@ -1,10 +1,12 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { CartProvider } from "./context/CartContext";
 import MerchantsPage from "./pages/MerchantsPage";
 import MerchantDetailPage from "./pages/MerchantDetailPage";
 import DishDetailPage from "./pages/DishDetailPage";
 
 function App() {
   return (
+    <CartProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<MerchantsPage />} />
@@ -23,6 +25,7 @@ function App() {
         />
       </Routes>
     </BrowserRouter>
+    </CartProvider>
   );
 }
 

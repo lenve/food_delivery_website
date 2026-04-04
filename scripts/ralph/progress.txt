@@ -1,0 +1,48 @@
+## Codebase Patterns
+- CartContext 使用 useReducer + localStorage 持久化，key='cart'
+- specKey 格式：各维度选中选项的 optionName 用 "-" 连接（如 "单点"、"大份-重辣"）
+- 无规格菜品的 specKey 固定为空字符串 ""
+- CartBar 在菜品详情页（路径匹配 /^\/dish\//）时使用 bottom-20，其他页面用 bottom-4，避免与页面底部加购按钮重叠
+- DishCard 的「+/-」按钮需调用 e.preventDefault() + e.stopPropagation() 阻止 Link 跳转
+- ESLint globals 需手动添加：localStorage、setTimeout
+- E2E 测试禁止硬编码 ID，使用 helpers/api.ts 按名称动态查询
+---
+
+## 2025-04-04 - CART-01
+- 创建 client/src/types/cart.ts（CartItem、SelectedSpec、CartState）
+- 创建 client/src/context/CartContext.tsx（useReducer + localStorage 持久化）
+- 修改 client/src/App.tsx（CartProvider 包裹）
+- 修改 client/eslint.config.js（新增 localStorage global）
+---
+
+## 2025-04-04 - CART-02
+- 修改 client/src/pages/DishDetailPage.tsx
+  - 底部固定「加入购物车」按钮（显示当前价格）
+  - 跨商家加购时弹出确认对话框
+  - 加购成功后显示 1.5s Toast
+  - 同时请求商家详情获取 restaurantName
+- 修改 client/eslint.config.js（新增 setTimeout global）
+---
+
+## 2025-04-04 - CART-03
+- 创建 client/src/components/CartBar.tsx
+  - 购物车非空时显示底部圆角按钮（数量角标 + 总价）
+  - 点击展开 CartDrawer 抽屉（数量 ± 修改、二次确认清空）
+- 修改 client/src/components/Layout.tsx（引入 CartBar）
+---
+
+## 2025-04-04 - CART-04
+- 修改 client/src/components/DishCard.tsx
+  - 右下角「+」按钮，有购物车条目时显示数量 badge 和 ± 按钮
+  - 按钮点击需 preventDefault + stopPropagation
+- 修改 client/src/components/MenuSection.tsx（透传 restaurantId/restaurantName）
+- 修改 client/src/pages/MerchantDetailPage.tsx（传入商家 id/name 到 MenuSection）
+---
+
+## 2025-04-04 - CART-05
+- 创建 e2e/pages/CartPage.ts（Page Object，封装购物车相关操作）
+- 修改 e2e/fixtures/index.ts（注入 CartPage fixture）
+- 创建 e2e/tests/cart.spec.ts（19 个测试，全部通过）
+- 修复 CartBar z-index 布局，菜品详情页上移 bottom-20 避免遮挡加购按钮
+- 发现问题：CartBar 外层 pointer-events-none 会导致 Playwright 无法点击被覆盖的元素
+---
