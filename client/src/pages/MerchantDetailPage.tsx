@@ -167,6 +167,8 @@ export default function MerchantDetailPage() {
                   <MenuSection
                     key={category.category}
                     menuCategory={category}
+                    restaurantId={restaurant.id}
+                    restaurantName={restaurant.name}
                   />
                 ))}
               </div>

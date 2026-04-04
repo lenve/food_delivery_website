@@ -1,12 +1,89 @@
-import { Link } from "react-router-dom";
-import { UtensilsCrossed, ChevronRight } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { UtensilsCrossed, Plus, Minus } from "lucide-react";
+import type { MouseEvent } from "react";
 import { MenuItem } from "../types";
+import { useCart } from "../context/CartContext";
 
 interface DishCardProps {
   dish: MenuItem;
+  restaurantId: number;
+  restaurantName: string;
 }
 
-export default function DishCard({ dish }: DishCardProps) {
+export default function DishCard({ dish, restaurantId, restaurantName }: DishCardProps) {
+  const { state: cartState, getItemQuantity, updateQuantity, addItem, replaceCart } = useCart();
+  const navigate = useNavigate();
+
+  // 无规格菜品的 specKey 固定为空字符串
+  const specKey = "";
+  const quantity = getItemQuantity(dish.id, specKey);
+
+  function buildNoSpecItem() {
+    return {
+      dishId: dish.id,
+      dishName: dish.name,
+      restaurantId,
+      restaurantName,
+      basePrice: dish.price,
+      totalPrice: dish.price,
+      quantity: 1,
+      selectedSpecs: [],
+      specKey,
+    };
+  }
+
+  function handleAdd(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const item = buildNoSpecItem();
+
+    if (
+      cartState.restaurantId !== null &&
+      cartState.restaurantId !== restaurantId
+    ) {
+      // 跨商家：先跳转详情页，由 DishDetailPage 处理确认框
+      // （无规格菜品在详情页点击加入购物车触发确认）
+      navigate(`/dish/${dish.id}`);
+      return;
+    }
+
+    addItem(item);
+  }
+
+  function handleIncrease(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (
+      cartState.restaurantId !== null &&
+      cartState.restaurantId !== restaurantId
+    ) {
+      navigate(`/dish/${dish.id}`);
+      return;
+    }
+
+    if (quantity > 0) {
+      updateQuantity(dish.id, specKey, quantity + 1);
+    } else {
+      const item = buildNoSpecItem();
+      if (
+        cartState.restaurantId !== null &&
+        cartState.restaurantId !== restaurantId
+      ) {
+        replaceCart(item);
+      } else {
+        addItem(item);
+      }
+    }
+  }
+
+  function handleDecrease(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    updateQuantity(dish.id, specKey, quantity - 1);
+  }
+
   return (
     <Link to={`/dish/${dish.id}`} className="block group cursor-pointer">
       <div className="flex gap-4 py-3.5 px-3 rounded-2xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-all duration-200">
@@ -46,9 +123,40 @@ export default function DishCard({ dish }: DishCardProps) {
           </p>
         </div>
 
-        {/* 右箭头 */}
-        <div className="flex-shrink-0 self-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-          <ChevronRight size={16} className="text-slate-400" />
+        {/* 右侧：数量控制 */}
+        <div className="flex-shrink-0 self-end flex items-center gap-1.5 mb-1">
+          {quantity > 0 ? (
+            <>
+              <button
+                onClick={handleDecrease}
+                className="w-7 h-7 flex items-center justify-center rounded-full bg-orange-50 hover:bg-orange-100 text-orange-500 transition-colors"
+                data-testid="dish-card-decrease-btn"
+              >
+                <Minus size={13} />
+              </button>
+              <span
+                className="w-5 text-center text-sm font-bold text-slate-900"
+                data-testid="dish-card-quantity"
+              >
+                {quantity}
+              </span>
+              <button
+                onClick={handleIncrease}
+                className="w-7 h-7 flex items-center justify-center rounded-full bg-orange-500 hover:bg-orange-600 text-white transition-colors"
+                data-testid="dish-card-increase-btn"
+              >
+                <Plus size={13} />
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={handleAdd}
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
+              data-testid="dish-card-add-btn"
+            >
+              <Plus size={16} />
+            </button>
+          )}
         </div>
       </div>
     </Link>

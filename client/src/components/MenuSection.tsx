@@ -3,9 +3,11 @@ import DishCard from "./DishCard";
 
 interface MenuSectionProps {
   menuCategory: MenuCategory;
+  restaurantId: number;
+  restaurantName: string;
 }
 
-export default function MenuSection({ menuCategory }: MenuSectionProps) {
+export default function MenuSection({ menuCategory, restaurantId, restaurantName }: MenuSectionProps) {
   return (
     <div id={`category-${menuCategory.category}`}>
       <div className="flex items-center gap-3 mb-3">
@@ -18,7 +20,12 @@ export default function MenuSection({ menuCategory }: MenuSectionProps) {
       </div>
       <div className="space-y-1">
         {menuCategory.items.map((item) => (
-          <DishCard key={item.id} dish={item} />
+          <DishCard
+            key={item.id}
+            dish={item}
+            restaurantId={restaurantId}
+            restaurantName={restaurantName}
+          />
         ))}
       </div>
     </div>
