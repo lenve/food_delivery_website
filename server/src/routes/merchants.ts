@@ -19,19 +19,25 @@ router.get("/", (req: Request, res: Response) => {
       }
       restaurants = db
         .prepare(
-          `SELECT * FROM restaurants WHERE name LIKE ? ORDER BY rating DESC`
+          `SELECT id, name, logo_url, address, phone, business_hours,
+                  rating, delivery_time, min_order_price, created_at, updated_at
+           FROM restaurants WHERE name LIKE ? ORDER BY rating DESC`
         )
         .all(`%${searchTerm}%`) as Restaurant[];
     } else {
       restaurants = db
-        .prepare(`SELECT * FROM restaurants ORDER BY rating DESC`)
+        .prepare(
+          `SELECT id, name, logo_url, address, phone, business_hours,
+                  rating, delivery_time, min_order_price, created_at, updated_at
+           FROM restaurants ORDER BY rating DESC`
+        )
         .all() as Restaurant[];
     }
 
     res.json({ success: true, data: restaurants });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, error: "Internal server error" });
+    console.error("[routes/merchants]", err instanceof Error ? err.message : err);
+    res.status(500).json({ success: false, error: "服务器内部错误" });
   }
 });
 
@@ -45,17 +51,23 @@ router.get("/:id", (req: Request, res: Response) => {
       return;
     }
     const restaurant = db
-      .prepare(`SELECT * FROM restaurants WHERE id = ?`)
+      .prepare(
+        `SELECT id, name, logo_url, address, phone, business_hours,
+                rating, delivery_time, min_order_price, created_at, updated_at
+         FROM restaurants WHERE id = ?`
+      )
       .get(numericId) as Restaurant | undefined;
 
     if (!restaurant) {
-      res.status(404).json({ success: false, error: "Restaurant not found" });
+      res.status(404).json({ success: false, error: "商家不存在" });
       return;
     }
 
     const menuItems = db
       .prepare(
-        `SELECT * FROM menu_items WHERE restaurant_id = ? ORDER BY category, name`
+        `SELECT id, restaurant_id, category, name, description,
+                price, image_url, created_at, updated_at
+         FROM menu_items WHERE restaurant_id = ? ORDER BY category, name`
       )
       .all(numericId) as MenuItem[];
 
@@ -78,8 +90,8 @@ router.get("/:id", (req: Request, res: Response) => {
       data: { ...restaurant, menu },
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, error: "Internal server error" });
+    console.error("[routes/merchants]", err instanceof Error ? err.message : err);
+    res.status(500).json({ success: false, error: "服务器内部错误" });
   }
 });
 
