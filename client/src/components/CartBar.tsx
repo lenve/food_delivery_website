@@ -1,14 +1,20 @@
 import { useState } from "react";
 import { ShoppingCart, X, Plus, Minus, Trash2 } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
 export default function CartBar() {
   const { state, getItemCount, getTotalPrice, updateQuantity, clearCart } = useCart();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const itemCount = getItemCount();
   const totalPrice = getTotalPrice();
+
+  // 在菜品详情页时，CartBar 需要显示在底部「加入购物车」按钮之上
+  const isDishPage = /^\/dish\//.test(location.pathname);
+  const bottomClass = isDishPage ? "bottom-20" : "bottom-4";
 
   if (itemCount === 0) return null;
 
@@ -21,33 +27,31 @@ export default function CartBar() {
   return (
     <>
       {/* 底部购物车栏 */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 px-4 pb-4 pointer-events-none">
-        <div className="max-w-2xl mx-auto">
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className="w-full pointer-events-auto flex items-center gap-3 bg-slate-900 hover:bg-slate-800 text-white px-5 py-3.5 rounded-2xl shadow-2xl transition-colors"
-            data-testid="cart-bar"
-          >
-            {/* 购物车图标 + 数量角标 */}
-            <div className="relative">
-              <ShoppingCart size={22} />
-              <span
-                className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full"
-                data-testid="cart-count-badge"
-              >
-                {itemCount > 99 ? "99+" : itemCount}
-              </span>
-            </div>
-
-            <span className="flex-1 text-left text-sm font-medium">
-              {state.restaurantName}
+      <div className={`fixed ${bottomClass} left-4 right-4 z-50 max-w-2xl mx-auto`}>
+        <button
+          onClick={() => setDrawerOpen(true)}
+          className="w-full flex items-center gap-3 bg-slate-900 hover:bg-slate-800 text-white px-5 py-3.5 rounded-2xl shadow-2xl transition-colors"
+          data-testid="cart-bar"
+        >
+          {/* 购物车图标 + 数量角标 */}
+          <div className="relative">
+            <ShoppingCart size={22} />
+            <span
+              className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full"
+              data-testid="cart-count-badge"
+            >
+              {itemCount > 99 ? "99+" : itemCount}
             </span>
+          </div>
 
-            <span className="text-orange-400 font-bold text-base" data-testid="cart-total-price">
-              ¥{totalPrice.toFixed(2)}
-            </span>
-          </button>
-        </div>
+          <span className="flex-1 text-left text-sm font-medium">
+            {state.restaurantName}
+          </span>
+
+          <span className="text-orange-400 font-bold text-base" data-testid="cart-total-price">
+            ¥{totalPrice.toFixed(2)}
+          </span>
+        </button>
       </div>
 
       {/* 抽屉遮罩 */}
