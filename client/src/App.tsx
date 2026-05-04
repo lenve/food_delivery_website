@@ -3,6 +3,10 @@ import { CartProvider } from "./context/CartContext";
 import MerchantsPage from "./pages/MerchantsPage";
 import MerchantDetailPage from "./pages/MerchantDetailPage";
 import DishDetailPage from "./pages/DishDetailPage";
+import OrderDetailPage from "./pages/OrderDetailPage";
+import MyOrdersPage from "./pages/MyOrdersPage";
+import AdminOrdersPage from "./pages/AdminOrdersPage";
+import AdminOrderDetailPage from "./pages/AdminOrderDetailPage";
 
 function App() {
   return (
@@ -12,6 +16,10 @@ function App() {
         <Route path="/" element={<MerchantsPage />} />
         <Route path="/merchant/:id" element={<MerchantDetailPage />} />
         <Route path="/dish/:id" element={<DishDetailPage />} />
+        <Route path="/order/:id" element={<OrderDetailPage />} />
+        <Route path="/orders" element={<MyOrdersPage />} />
+        <Route path="/admin" element={<AdminOrdersPage />} />
+        <Route path="/admin/order/:id" element={<AdminOrderDetailPage />} />
         <Route
           path="*"
           element={

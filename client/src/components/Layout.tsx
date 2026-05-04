@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Utensils, ArrowLeft } from "lucide-react";
+import { Utensils, ShoppingBag, Settings } from "lucide-react";
 import CartBar from "./CartBar";
 
 interface LayoutProps {
@@ -9,7 +9,6 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const location = useLocation();
-  const isHome = location.pathname === "/";
 
   return (
     <div className="min-h-screen bg-white">
@@ -28,15 +27,30 @@ export default function Layout({ children }: LayoutProps) {
             </span>
           </Link>
 
-          {!isHome && (
+          <div className="flex items-center gap-4">
             <Link
-              to="/"
-              className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-orange-500 transition-colors duration-200 cursor-pointer"
+              to="/orders"
+              className={`flex items-center gap-1.5 text-sm transition-colors duration-200 cursor-pointer ${
+                location.pathname.startsWith("/order")
+                  ? "text-orange-500 font-medium"
+                  : "text-slate-500 hover:text-orange-500"
+              }`}
             >
-              <ArrowLeft size={16} />
-              返回首页
+              <ShoppingBag size={16} />
+              我的订单
             </Link>
-          )}
+            <Link
+              to="/admin"
+              className={`flex items-center gap-1.5 text-sm transition-colors duration-200 cursor-pointer ${
+                location.pathname.startsWith("/admin")
+                  ? "text-orange-500 font-medium"
+                  : "text-slate-500 hover:text-orange-500"
+              }`}
+            >
+              <Settings size={16} />
+              管理端
+            </Link>
+          </div>
         </div>
       </header>
 

@@ -2,12 +2,14 @@ import { useState } from "react";
 import { ShoppingCart, X, Plus, Minus, Trash2 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import CheckoutModal from "./CheckoutModal";
 
 export default function CartBar() {
   const { state, getItemCount, getTotalPrice, updateQuantity, clearCart } = useCart();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [showCheckout, setShowCheckout] = useState(false);
 
   const itemCount = getItemCount();
   const totalPrice = getTotalPrice();
@@ -138,7 +140,7 @@ export default function CartBar() {
             ))}
           </div>
 
-          {/* 抽屉底部：总价 + 清空 */}
+          {/* 抽屉底部：总价 + 去结算 + 清空 */}
           <div className="px-5 py-4 border-t border-slate-100">
             <div className="flex items-center justify-between mb-3">
               <span className="text-slate-500 text-sm">合计</span>
@@ -146,6 +148,14 @@ export default function CartBar() {
                 ¥{totalPrice.toFixed(2)}
               </span>
             </div>
+
+            <button
+              onClick={() => { setDrawerOpen(false); setShowCheckout(true); }}
+              className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 rounded-xl mb-2 transition-colors"
+              data-testid="checkout-btn"
+            >
+              去结算
+            </button>
 
             {showClearConfirm ? (
               <div className="flex gap-3">
@@ -176,6 +186,15 @@ export default function CartBar() {
             )}
           </div>
         </div>
+      )}
+
+      {/* 结算弹窗 */}
+      {showCheckout && (
+        <CheckoutModal
+          cart={state}
+          onClose={() => setShowCheckout(false)}
+          onSuccess={() => { clearCart(); setShowCheckout(false); }}
+        />
       )}
     </>
   );
