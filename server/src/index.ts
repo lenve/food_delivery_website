@@ -3,6 +3,8 @@ import cors from "cors";
 import path from "path";
 import merchantsRouter from "./routes/merchants";
 import dishesRouter from "./routes/dishes";
+import ordersRouter from "./routes/orders";
+import adminOrdersRouter from "./routes/adminOrders";
 
 const app = express();
 const PORT = parseInt(process.env.PORT ?? "3001", 10);
@@ -27,6 +29,8 @@ app.use(
 // API 路由
 app.use("/api/merchants", merchantsRouter);
 app.use("/api/dishes", dishesRouter);
+app.use("/api/orders", ordersRouter);
+app.use("/api/admin/orders", adminOrdersRouter);
 
 // 404 处理
 app.use((_req, res) => {

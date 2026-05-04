@@ -39,11 +39,53 @@ function migrate(): void {
     );
   `);
 
+  // 订单相关表
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token TEXT NOT NULL UNIQUE,
+      restaurant_id INTEGER NOT NULL REFERENCES restaurants(id),
+      status TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK(status IN ('PENDING','ACCEPTED','DELIVERING','DELIVERED','CANCELLED')),
+      contact_name TEXT NOT NULL,
+      contact_phone TEXT NOT NULL,
+      delivery_address TEXT NOT NULL,
+      total_price REAL NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS order_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      menu_item_id INTEGER NOT NULL REFERENCES menu_items(id),
+      item_name TEXT NOT NULL,
+      unit_price REAL NOT NULL,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      spec_summary TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS order_status_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      from_status TEXT,
+      to_status TEXT NOT NULL,
+      changed_at TEXT NOT NULL DEFAULT (datetime('now')),
+      note TEXT
+    );
+  `);
+
   // 高频查询字段索引（外键关联查询 + 商家名搜索）
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_menu_items_restaurant_id ON menu_items(restaurant_id);
     CREATE INDEX IF NOT EXISTS idx_dish_specs_dish_id ON dish_specs(dish_id);
     CREATE INDEX IF NOT EXISTS idx_restaurants_name ON restaurants(name);
+    CREATE INDEX IF NOT EXISTS idx_orders_token ON orders(token);
+    CREATE INDEX IF NOT EXISTS idx_orders_restaurant_id ON orders(restaurant_id);
+    CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+    CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+    CREATE INDEX IF NOT EXISTS idx_order_status_logs_order_id ON order_status_logs(order_id);
   `);
 
   console.log("Migration completed successfully.");
