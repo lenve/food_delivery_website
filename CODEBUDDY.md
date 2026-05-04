@@ -8,7 +8,7 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 ## 业务背景
 
-网页版外卖平台的浏览阶段。顾客可以浏览商家、查看菜单、选择菜品规格。购物车、结账、用户认证等功能属于后续阶段，当前版本不包含。
+网页版外卖平台，支持完整的点餐到下单流程。顾客可以浏览商家、查看菜单、选择菜品规格、加入购物车、提交订单、查看订单状态。管理端支持接单、配送状态推进。用户认证功能属于后续阶段，当前版本不包含。
 
 ## 语言规范
 
@@ -91,18 +91,21 @@ food_delivery_website/
 │   ├── App.tsx                # React Router 路由配置
 │   ├── types/index.ts         # 所有前端 TypeScript 接口（camelCase）
 │   ├── services/              # API 封装层，唯一允许调用 fetch 的地方
-│   │   ├── api.ts             # apiFetch 基础封装
+│   │   ├── api.ts             # apiFetch 基础封装（支持 fetch options）
 │   │   ├── merchantService.ts # 商家 API + snake_case→camelCase 转换
-│   │   └── dishService.ts     # 菜品 API + snake_case→camelCase 转换
+│   │   ├── dishService.ts     # 菜品 API + snake_case→camelCase 转换
+│   │   └── orderService.ts    # 订单 API（下单、查询、取消、管理端操作）
 │   ├── pages/                 # 页面级组件
-│   └── components/            # 可复用组件
+│   └── components/            # 可复用组件（含 CheckoutModal 结算弹窗）
 └── server/src/
     ├── index.ts               # Express 入口（端口 3001）
     ├── db.ts                  # SQLite 单例（WAL 模式 + 外键约束）
     ├── types/index.ts         # 后端 TypeScript 接口（snake_case）
     ├── routes/
     │   ├── merchants.ts       # GET /api/merchants, /api/merchants/:id
-    │   └── dishes.ts          # GET /api/dishes/:id
+    │   ├── dishes.ts          # GET /api/dishes/:id
+    │   ├── orders.ts          # 顾客订单接口
+    │   └── adminOrders.ts     # 管理端订单接口
     └── scripts/
         ├── migrate.ts         # 建表
         └── seed.ts            # 种子数据
@@ -115,6 +118,10 @@ food_delivery_website/
 | `/` | MerchantsPage | 商家列表 + 搜索 |
 | `/merchant/:id` | MerchantDetailPage | 商家信息 + 分类菜单 |
 | `/dish/:id` | DishDetailPage | 菜品详情 + 规格选择 + 实时价格计算 |
+| `/orders` | MyOrdersPage | 顾客订单列表（按 token 存 localStorage） |
+| `/order/:id` | OrderDetailPage | 订单详情 + 取消订单 |
+| `/admin` | AdminOrdersPage | 管理端订单列表（按状态筛选） |
+| `/admin/order/:id` | AdminOrderDetailPage | 管理端订单详情 + 状态推进 |
 
 ### 后端 API（端口 3001）
 
@@ -124,6 +131,12 @@ food_delivery_website/
 | GET | `/api/merchants/:id` | 商家详情，含按 `category` 分组的菜单 |
 | GET | `/api/dishes/:id` | 菜品详情，含按 `spec_name` 分组的规格 |
 | GET | `/images/...` | 静态图片（映射到项目根目录 `images/`） |
+| POST | `/api/orders` | 顾客提交订单，返回 `{ orderId, token }` |
+| GET | `/api/orders/:token` | 按 token 查询订单详情（含 items、statusLogs） |
+| PATCH | `/api/orders/:token/cancel` | 顾客取消订单（仅 PENDING/ACCEPTED 状态可取消） |
+| GET | `/api/admin/orders` | 管理端订单列表，支持 `?status=` 筛选 |
+| GET | `/api/admin/orders/:id` | 管理端订单详情 |
+| PATCH | `/api/admin/orders/:id/advance` | 推进订单状态（按状态机规则）|
 
 ### 核心设计：snake_case ↔ camelCase 转换层
 
@@ -147,8 +160,15 @@ DB (snake_case) → Express JSON (snake_case) → services/ 转换 → 组件 (c
 | `restaurants` | `id`, `name`, `logo_url`, `rating`, `delivery_time`, `min_order_price` |
 | `menu_items` | `id`, `restaurant_id`, `category`, `name`, `price`, `image_url` |
 | `dish_specs` | `id`, `dish_id`, `spec_name`, `option_name`, `price_delta` |
+| `orders` | `id`, `token`(UNIQUE), `restaurant_id`, `status`, `contact_name`, `contact_phone`, `delivery_address`, `total_price` |
+| `order_items` | `id`, `order_id`, `menu_item_id`, `item_name`, `unit_price`, `quantity`, `spec_summary` |
+| `order_status_logs` | `id`, `order_id`, `from_status`, `to_status`, `changed_at`, `note` |
 
 `dish_specs.price_delta` 为相对基础价的差价（可正可负可为 0）。`DishDetailPage` 按 `spec_name` 分组展示规格，实时计算 `基础价 + 各选中规格 price_delta 之和`。
+
+订单状态机：`PENDING → ACCEPTED → DELIVERING → DELIVERED`，任意阶段可转为 `CANCELLED`（顾客只能在 PENDING/ACCEPTED 时取消，管理端无限制）。状态转换规则定义在 `server/src/types/index.ts` 的 `VALID_TRANSITIONS` 常量中。
+
+顾客通过 `token`（UUID）标识订单归属，token 存储在 localStorage，无需用户登录。
 
 ### Vite 代理（`client/vite.config.ts`）
 
@@ -173,7 +193,7 @@ e2e/
 ├── fixtures/index.ts      # 自定义 fixture，注入 Page Objects
 ├── helpers/api.ts         # 按名称动态查询商家/菜品 ID（避免 ID 漂移）
 ├── pages/                 # Page Objects（MerchantsPage、MerchantDetailPage、DishDetailPage）
-└── tests/                 # 测试文件（5 个文件，55 个测试）
+└── tests/                 # 测试文件（6 个文件，含订单系统测试）
 ```
 
 **关键约定**：测试中禁止硬编码数据库 ID，必须通过 `helpers/api.ts` 按名称动态查询，因为 seed 使用 DELETE + INSERT（非删文件重建）时 autoincrement ID 会累加漂移。`global-setup` 通过删除 `.db` 文件来规避此问题，但测试代码本身不应依赖具体 ID 值。
