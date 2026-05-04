@@ -41,16 +41,16 @@ test.describe("完整用户流程", () => {
     await expect(headerPrice).toContainText("¥53.00");
   });
 
-  test("非首页时 Layout 显示「返回首页」链接，点击返回 /", async ({
+  test("非首页时 Layout 显示「外卖平台」Logo 链接可返回首页", async ({
     merchantDetailPage,
     page,
   }) => {
     await merchantDetailPage.goto(1);
-    // 等待页面完全渲染（无论商家是否存在，navbar 均渲染）
     await page.waitForLoadState("domcontentloaded");
-    const backBtn = page.getByRole("link", { name: "返回首页" });
-    await expect(backBtn).toBeVisible();
-    await backBtn.click();
+    // Logo 链接始终存在，点击可返回首页
+    const logoLink = page.getByRole("link", { name: "外卖平台" });
+    await expect(logoLink).toBeVisible();
+    await logoLink.click();
     await expect(page).toHaveURL("/");
   });
 
